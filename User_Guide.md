@@ -6,7 +6,7 @@ PYDOSA -Digital Oscilloscope Spectrum Analyser
 
 Pydosa is a spectrum analyzer application for use with Siglent SDS1000X-E series oscilloscopes. It works by capturing a sequence of time-domain samples from the oscilloscope and computing the power spectrum using a Fast Fourier Transform (FFT).
 
-The oscilloscope driver is written as a plugin, so that support may be added for other VXI-11 compliant instruments. For details, see the accompanying note on [Writing a Pydosa Oscilloscope Driver](Writing_Driver.md).
+The oscilloscope driver is written as a plugin, so that support may be added for other VXI-11 compliant instruments. For details, see the accompanying note on [Writing a Pydosa Oscilloscope Driver](https://github.com/jbrumf/pydosa/wiki/Writing_Driver).
 
 Modern digital oscilloscopes typically have an FFT function that allows display of the signal spectrum. On low cost instruments it is often difficult to adjust the settings to obtain the desired spectrum plot.
 
@@ -14,13 +14,13 @@ Pydosa runs on a computer and connects to the oscilloscope via a LAN network. Th
 
 ## FFT Spectral Analysis
 
-To get the best out of Pydosa, it is important to understand the basics of FFT Spectral Analysis. If you are not already familiar with this topic, it is recommended to start by reading the accompanying short introduction: [FFT Spectral Analysis](Spectral_Analysis.md).
+To get the best out of Pydosa, it is important to understand the basics of FFT Spectral Analysis. If you are not already familiar with this topic, it is recommended to start by reading the accompanying short introduction: [FFT Spectral Analysis](https://github.com/jbrumf/pydosa/wiki/Spectral_Analysis).
 
 ## Getting Started
 
 ### Installation
 
-See the [README](../README.md) file for the following topics related to this release:
+See the [README](https://github.com/jbrumf/pydosa#readme) file for the following topics related to this release:
 
 - System Requirements
 - Installation
