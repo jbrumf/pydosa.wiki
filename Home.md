@@ -1,6 +1,6 @@
-# Pydosa - Digital Oscilloscope Spectrum Analyser
+## Pydosa - Digital Oscilloscope Spectrum Analyser
 
-## Documentation
+### Documentation
 
 - [User Guide](https://github.com/jbrumf/pydosa/wiki/User_Guide)
 
