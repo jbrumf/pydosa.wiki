@@ -39,7 +39,7 @@ See the [README](https://github.com/jbrumf/pydosa#readme) file for the following
 
 Pydosa controls the oscilloscope while it is running. The only controls you should adjust manually are those for the vertical channel to ensure that the waveform is filling several vertical divisions without clipping. If the input is clipped it will result in spurious spectral components. If the input level is too low it will increase the noise level.
 
-If the instrument is not detected, check that the computer and oscilloscope are on the same LAN subnet. Problems may be encountered if there is a firewall blocking the connection (see Networking Issues in the [README](../README.md) file.
+If the instrument is not detected, check that the computer and oscilloscope are on the same LAN subnet. Problems may be encountered if there is a firewall blocking the connection (see Networking Issues in the [README](https://github.com/jbrumf/pydosa#readme) file.
 
 ## User Interface
 
