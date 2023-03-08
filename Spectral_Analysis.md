@@ -24,7 +24,7 @@ More generally, if a signal (not necessarily a sine wave) is band-limited to les
 
 This is how a digital oscilloscope works. It samples the analogue waveform and stores the samples in memory. The samples are then read from the memory and interpolated to recover a smooth waveform for display on the screen.
 
-However, if the sampling frequency is reduced to less than half the sine-wave frequency, an ambiguity arises. There is no longer a unique sine wave that passes through all the sample points. In the following diagram, the set of red sample points could correspond to either the blue sine wave or the green one:
+However, if the sampling frequency is reduced to less than twice the sine-wave frequency, an ambiguity arises. There is no longer a unique sine wave that passes through all the sample points. In the following diagram, the set of red sample points could correspond to either the blue sine wave or the green one:
 
 ![aliasing2](assets/aliasing2.png)
 
