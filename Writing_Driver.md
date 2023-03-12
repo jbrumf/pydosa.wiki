@@ -62,7 +62,7 @@ For a complete working example, see the module *pydosa.plugins.sds1000xe* in the
 Pydosa has a configuration file called ".pydosa.cfg" which resides in the user's home directory. The [DEVICE] section of this file defines a variable 'plugins' which is set to a comma-separated list of the installed instrument drivers. By default, it contains:
 ```
 [DEVICE]
-plugins = pydosa.plugins.sds1000xe 
+plugins = pydosa.plugins.siglent_sds1000xe 
 ```
 New instrument drivers can be implemented as a module in a python package and installed in the user's Python environment. The module can then be added to the plugins variable in the configuration file.
 
