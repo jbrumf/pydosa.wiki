@@ -111,11 +111,17 @@ By default, the first menu item in the list is selected when the driver is loade
 
    - What state does the oscilloscope have to be in to perform these operations? The driver's 'prepare' method needs to configure the oscilloscope accordingly.
    
-   - How can the driver determine when the scope has finished acquiring the waveform and is ready for download of the samples?
+   - How can the driver determine when the scope has finished acquiring the waveform and is ready for the samples to be downloaded?
 
    - How do you set the oscilloscope's sample rate? This is typically done indirectly using the timebase time-per-division in combination with the memory depth.
 
-   - Are the raw sample bytes signed or unsigned? How do you convert them into voltages?
+   - What is the format of the raw data blocks returned by the instrument? This is normally an IEEE 488.2 definite length block. This has a header, starting with a '#' character, and ending with a footer such as a newline character. Some vendors may add an additional preamble.    
+
+   - How are the raw sample bytes encoded? There are several possibilities such as signed, unsigned and some variations. Check what hex value corresponds to zero. For example, it might be \x00, \x7F or \x80. How do you convert them into voltages? 
+
+   - Does the scope let you retrieve a large number of samples in one read operation or do you have to read them in chunks and then put the chunks back together?
+
+- The oscilloscope's programming manual may show some examples of how to read sample data from the instrument.
 
 - It may help to use a SCPI client program to send commands manually to check their effect on the oscilloscope. The pydosa.tools package contains a simple SCPI client called 'scpi_main'.
 
@@ -146,4 +152,6 @@ The key parts of this module are:
 
 The logging wrapper monitors the VXI-11 connection and prints the SCPI commands and responses. This will help in debugging any problems.
 
-Start with a small value for NSAMPLES and try values up to the scope's memory depth. Repeat for other sample rates.
+Start with a small value for NSAMPLES so that the SCPI log is short and easy to study. Then try various values up to the scope's memory depth. Repeat for other sample rates.
+
+When the fetch_data method is working and returning voltages successfully, you should next check that the voltages are correct. First short the scope input and fetch some samples and check that they are zeros. Then apply +1V to the scope input on a suitable range, fetch some samples and check they are +1 volts. Repeat for -1 volts. Then try with the scope's vertical gain and position set to various values. The values returned should not depend on the vertical gain and position if the signal remains on the scope screen.
