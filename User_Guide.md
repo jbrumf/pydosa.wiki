@@ -4,13 +4,15 @@ PYDOSA -Digital Oscilloscope Spectrum Analyser
 
 ## Introduction
 
-Pydosa is a spectrum analyzer application for use with Siglent SDS1000X-E series oscilloscopes. It works by capturing a sequence of time-domain samples from the oscilloscope and computing the power spectrum using a Fast Fourier Transform (FFT).
+Pydosa is a spectrum analyzer application for use with Siglent SDS1000X-E and SDS1000X-U series oscilloscopes. It works by capturing a sequence of time-domain samples from the oscilloscope and computing the power spectrum using a Fast Fourier Transform (FFT).
 
 The oscilloscope driver is written as a plugin, so that support may be added for other VXI-11 compliant instruments. For details, see the accompanying note on [Writing a Pydosa Oscilloscope Driver](https://github.com/jbrumf/pydosa/wiki/Writing_Driver).
 
-Modern digital oscilloscopes typically have an FFT function that allows display of the signal spectrum. On low cost instruments it is often difficult to adjust the settings to obtain the desired spectrum plot.
+Modern digital oscilloscopes typically have an FFT function that allows display of the signal spectrum. On low cost instruments it is often difficult to adjust the settings to obtain the desired spectrum plot. They may also limit the number of samples that can be used for the FFT, resulting in a poor resolution bandwidth.
 
-Pydosa runs on a computer and connects to the oscilloscope via a LAN network. This allows a better user interface for easier control and display on a larger screen. It also allows a smaller resolution bandwidth than the built-in FFT mode of the SDS1000X-E oscilloscope.
+Pydosa runs on a computer and connects to the oscilloscope via a LAN network. This allows a better user interface for easier control and display on a larger screen. It is possible to increase the number of samples, resulting in an improved resolution bandwidth.
+
+A limitation is that low-cost digital oscilloscopes typically use an 8-bit analog-to-digital converter. The resulting quantization noise may result in spurious peaks in the spectrum. 
 
 ## FFT Spectral Analysis
 
@@ -20,24 +22,38 @@ To get the best out of Pydosa, it is important to understand the basics of FFT S
 
 ### Installation
 
-See the [README](https://github.com/jbrumf/pydosa#readme) file for the following topics related to this release:
+Start by downloading Pydosa from [https://github.com/jbrumf/pydosa](https://github.com/jbrumf/pydosa)
 
-- System Requirements
-- Installation
-- Networking Issues
-- Known Issues
-- License
+The Python packages needed by Pydosa can be installed in a Conda environment as follows:
 
-### Starting Pydosa
+    cd pydosa
+    conda env create -f environment.yml
+    conda activate pydosa
 
-- Connect the oscilloscope to the LAN and configure its IP address
-- Run: python -m pydosa
-- Select instrument when prompted
+Alternatively, Pydosa may be installed using setuptools (with python>=3.10):
+
+    cd pydosa
+    python setup.py install
+
+At a future date, Pydosa might be made available as a PyPI and/or Conda package.
+
+### Configuring the Oscilloscope
+
+- Connect the oscilloscope to the LAN.
+
+- Enable the oscilloscope's LAN interface and ensure that it is on the same subnet as the computer. It is OK to use DHCP or a fixed IP address.
+
+### Running Pydosa
+
+ `python -m pydosa`
+
 - The spectrum window should appear after a few seconds
+- Select "Open instrument..." from the File menu
+- Select your oscilloscope from the pop-up menu
 - Connect a signal to channel 1 of the oscilloscope
 - Adjust the vertical gain on the oscilloscope
 
-Pydosa controls the oscilloscope while it is running. The only controls you should adjust manually are those for the vertical channel to ensure that the waveform is filling several vertical divisions without clipping. If the input is clipped it will result in spurious spectral components. If the input level is too low it will increase the noise level.
+Pydosa controls the oscilloscope while it is running. The only controls you should adjust manually are those for the vertical channel to ensure that the waveform is filling several vertical divisions without clipping. If the input is clipped it will result in spurious spectral components. If the input level is too low it will increase the quantization noise.
 
 If the instrument is not detected, check that the computer and oscilloscope are on the same LAN subnet. Problems may be encountered if there is a firewall blocking the connection (see Networking Issues in the [README](https://github.com/jbrumf/pydosa#readme) file.
 
@@ -55,7 +71,7 @@ The **Mode** may be set to Normal, Average, Maximum or Minimum.
 
 - The Normal mode simply displays the spectrum of each signal acquisition in turn.
 
-- The Average mode takes the running mean of the last 20 signal acquisitions. This is useful for reducing noise whilst leaving repetitive signals unaffected. The average is computed as the mean of the signal power. 
+- The Average mode takes the running mean of the last 20 signal acquisitions. This is useful for reducing random noise whilst leaving repetitive signals unaffected. The average is computed as the mean of the signal power. 
 
 - In a similar way, the Maximum and Minimum modes display the maximum or minimum values over the last 20 acquisitions.
 
@@ -65,7 +81,7 @@ The **Window** control selects a window function to reduce the effects of spectr
 
 - Hanning is a good general purpose mode. It is recommended for normal use.
 
-- Rectangle: Uniform weighting equivalent to no windowing. This results in severe spectral leakage but can be useful for broadband noise measurements.
+- Rectangle: Uniform weighting equivalent to no windowing. This may result in severe spectral leakage but can be useful for broadband noise measurements.
 
 - Flat-Top has good amplitude accuracy for sinusoidal signals but poor spectral resolution.
 
@@ -101,13 +117,13 @@ The **Sa/s** control sets the number of samples per second. The default is 1GSa/
 
 Reducing the sampling rate will further reduce the resolution bandwidth but has the undesirable side-effect of reducing the Nyquist frequency (half the sampling rate), which is the highest frequency for which aliasing does not occur. The sampling rate should only be reduced if the number of samples is at maximum (14M) and the resolution bandwidth is still not low enough to resolve spectral features of interest.
 
-Before reducing the sampling rate, first look at the spectrum over a wide span to check that there are no signals present that may get aliased into the frequency range of interest. If reducing the sampling rate makes features move or appear in the spectrum, it is likely that they are aliased.
+Before reducing the sampling rate, first look at the spectrum over a wide span to check that there are no signals present that may get aliased into the frequency range of interest. If reducing the sampling rate makes features appear or move in the spectrum, it is likely that they are aliased.  When using this very low sample rate, it may help to set the oscilloscope's bandwidth limit to a lower value (e.g. 20 MHz for the SDS1000X-E).
 
 #### RBW Hz
 
 The **RBW** field displays the Resolution Bandwidth (RBW) in Hz. It is the basic RBW value determined by the measurement duration and does not take into account the effect of the window function.
 
-It cannot be set directly but can be adjusted by changing the number of samples and sample rate as described above. The RBW is 953.7Hz using the default of 14M samples at 1GSa/s. This is sufficient for frequency spans down to about 1MHz, since at this span the RBW corresponds to about one pixel. The lowest RBW achievable is 1.4Hz when using 14M samples with a sampling rate of 20MSa/s. When using this very low sample rate, it may help to set the oscilloscope's bandwidth limit to a lower value (e.g. 20 MHz for the SDS1000X-E).
+It cannot be set directly but can be adjusted by changing the number of samples and sample rate as described above. The RBW is 953.7Hz using the default of 14M samples at 1GSa/s. This is sufficient for frequency spans down to about 1MHz, since at this span the RBW corresponds to about one pixel. The lowest RBW achievable is 1.4Hz when using 14M samples with a sampling rate of 20MSa/s.
 
 The recommended procedure is to set the span to the frequency range of interest, then increase the number samples to lower the RBW as needed. If this still is not enough, the sample rate can be reduced, taking into account the aliasing precautions mentioned above. 
 
@@ -131,9 +147,9 @@ The **File** menu provides the following items:
 
 ![Menu](assets/Menu.png)
 
-- **Open instrument...**  brings up the instrument connection dialog that is shown when Pydosa is started. Any instrument or simulator connection that is already open is automatically closed.
+- **Open instrument...**  brings up the instrument selection dialog.
 
-- **Open simulator** starts the simulator. Any instrument or simulator connection that is already open is automatically closed.
+- **Open simulator** starts the simulator.
 
 - **Close connection** closes any instrument or simulator connection that is already open. It is recommended to close the oscilloscope connection or stop Pydosa, before disconnecting the oscilloscope.
 

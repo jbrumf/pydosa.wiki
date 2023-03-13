@@ -8,7 +8,7 @@ Most of the sections below end with a short paragraph in bold type, summarising 
 
 A signal may be viewed in the Time Domain as a plot of signal amplitude against time. It can also be viewed in the Frequency Domain as a plot of amplitude or power against frequency. An oscilloscope does the former and a spectrum analyser does the latter.
 
-An ideal continuous sine wave has all the energy concentrated in a single frequency, so its spectrum is a single infinitely narrow peak at that frequency. An arbitrary signal can be considered as the sum of a number of sine waves of different frequencies, each corresponding to a single frequency in the spectrum.
+An ideal continuous sine wave has all the energy concentrated in a single frequency, so its spectrum is a single extremely narrow peak at that frequency. An arbitrary signal can be considered as the sum of a number of sine waves of different frequencies, each corresponding to a single frequency in the spectrum.
 
 A periodic signal, such as a square wave, is composed of a fundamental frequency and harmonics which are integer multiples of the fundamental. Consequently, the spectrum is a set of discrete spectral lines at those frequencies.
 
@@ -46,7 +46,7 @@ So, for example, a sampling rate of 100 MHz has a Nyquist frequency of 50 MHz. A
 
 The Fourier transform is a mathematical operation that relates the time and frequency domain representations of a continuous signal.
 
-The Discrete Fourier Transform (DFT) is a version that works with discrete sampled data.  It takes a sequence of time domain samples and transforms it into a sequence of frequency domain samples of the same length. The Fast Fourier Transform (FFT) is an algorithm for efficiently calculating the DFT that was developed by Cooley and Tukey in 1965.
+The Discrete Fourier Transform (DFT) is a discrete version that works with sampled data.  It takes a sequence of time domain samples and transforms it into a sequence of frequency domain samples of the same length. The Fast Fourier Transform (FFT) is an algorithm for efficiently calculating the DFT that was developed by Cooley and Tukey in 1965.
 
 Recall that the spectrum of a sampled signal is periodic with a period equal to the sampling frequency $f_s$. If the original signal has $N$ samples, then the DFT gives $N$ samples in the frequency domain with a spacing of $f_s/N$. The measurement duration is $N/f_s$. So, the spacing of the frequency samples is the reciprocal of measurement interval.
 
@@ -56,7 +56,7 @@ The spacing of the frequency samples limits the spectral resolution. We cannot r
 
 ## Spectral Leakage
 
-To start with, let us consider the spectrum of a sine wave without worrying about the discrete frequencies of the DFT.
+Let us start by considering the spectrum of a sine wave, without worrying about sampled data and the discrete frequencies of the DFT.
 
 An ideal sine wave goes on forever and has a spectrum which is a single peak at the frequency of the sine wave. However, in practice, we have to measure the signal for a finite period. This is equivalent to multiplying the signal by a rectangular observation window, resulting in a short burst of cycles that starts and stops suddenly.
 
@@ -88,11 +88,11 @@ The following plot shows the DFT of each of these windows:
 
 ![Window_FFT](assets/Window_FFT.png)
 
-It is better to use a logarithmic (dB) vertical scale to see the effects over a wider dynamic range, as shown here:
+Spectrum analysers uses a logarithmic (decibel) vertical scale to display a wide dynamic range. This makes the spectral leakage effects more apparent as shown here:
 
 ![Window_spectra](assets/Window_spectra.png)
 
-The trade-off between spectral resolution and side-lobe suppression can clearly be seen. The Rectangle window has the narrowest Resolution Bandwidth (RBW) but by far the worst side-lobes. The Flat-top window has small side-lobes but the worst RBW. The Hanning window is generally regarded as a good general-purpose window. Note that Hanning is also known as Hann and should not be confused with the Hamming window. Flat-top has the best amplitude accuracy for sine-wave measurements.
+The trade-off between spectral resolution and side-lobe suppression can clearly be seen. The Rectangle window has the narrowest Resolution Bandwidth (RBW) but by far the worst side-lobes. The Flat-top window has small side-lobes but a worse RBW; however it has the best amplitude accuracy for sine-wave measurements. The Hanning window is a good compromise for general use. Note that Hanning is also known as Hann and should not be confused with the Hamming window.
 
 **The choice of window is a trade-off between frequency, resolution and measurement accuracy. The Hanning window is a good general-purpose window, but we may occasionally prefer a different window for a special purpose.**
 
@@ -110,15 +110,17 @@ If the noise spectrum is not uniform, the gain might not be as good as this, but
 
 ### Quantisation Noise
 
-Digital oscilloscopes use an Analogue-to-Digital Converter (ADC) to convert the analogue signal into a sequence of numbers. For an N-bit ADC, the number of levels is $2^N$. The difference between the original signal value and the quantised value is known as Quantisation Error. Quantisation Error can be thought of as a kind of noise that is added to the signal.
+Digital oscilloscopes use an Analogue-to-Digital Converter (ADC) to convert the analogue signal into a sequence of numbers. For an N-bit ADC, the number of levels is $2^N$.
 
 ![Quantisation](assets/Quantisation.png)
+
+ The difference between the original signal value and the quantised value is known as Quantisation Error. Quantisation Error can be thought of as a kind of noise that is added to the signal.
+ 
+However, unlike the forms of noise mentioned above, quantisation noise is correlated with the signal. It may appear as periodic structures or spikes in the spectrum, which can be confusing. Because the noise is correlated with the signal, processing gain does not work well for quantisation noise. However, when random (e.g. thermal) noise is present as well as quantisation noise, the random noise tends to dither the quantisation noise and decorrelate it from the signal.
 
 Low-cost digital oscilloscopes typically use an 8-bit ADC, resulting in $2^8 = 256$ distinct quantisation levels. If we measure a signal of 1 volt peak-to-peak that fills most of this range, the quantisation steps will be about 4mV.
  
 The theoretical signal-to-quantisation-noise ratio for a sine wave is approximately $6b$ (dB), where $b$ is the number of bits. So, for an 8-bit ADC, we would ideally get about 48dB SNR.
-
-Unlike the forms of noise mentioned above, quantisation noise is correlated with the signal. It may appear as periodic structures or spikes in the spectrum, which can be confusing. Because the noise is correlated with the signal, processing gain may not work well for quantisation noise. However, when random (e.g. thermal) noise is present as well as quantisation noise, the random noise tends to dither the quantisation noise and decorrelate it from the signal.
 
 **Quantisation noise may add periodic structures and spikes to the spectrum, which may be misleading. It can be minimised by ensuring that the input signal utilises most of the input range of the ADC. In practice, this means that the signal should occupy most of the height of oscilloscope screen, although it must not clip.**
 
@@ -138,7 +140,7 @@ ${RBW} = \frac{1}{T} = \frac{f_s}{N}$
 
 ## Span
 
-With a spectrum analyser, we may start by looking at a wide frequency range to see the overall spectrum and then zoom-in on a smaller range to see features of interest. The width of the frequency range is called the *Span* and is measured in Hertz. 
+When using a spectrum analyser, we may start by looking at a wide frequency range to see the overall spectrum and then zoom-in on a smaller range to see features of interest. The width of the frequency range is called the *Span* and is measured in Hertz. 
 
 The maximum span is equal to the Nyquist frequency, which is half the sampling rate. The number of frequency bins on the screen is:
 
