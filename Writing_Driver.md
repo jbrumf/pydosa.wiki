@@ -115,6 +115,8 @@ By default, the first menu item in the list is selected when the driver is loade
 
    - How do you set the oscilloscope's sample rate? This is typically done indirectly using the timebase time-per-division in combination with the memory depth.
 
+   - Are the raw sample bytes signed or unsigned? How do you convert them into voltages?
+
 - It may help to use a SCPI client program to send commands manually to check their effect on the oscilloscope. The pydosa.tools package contains a simple SCPI client called 'scpi_main'.
 
 ## Testing a New Driver
