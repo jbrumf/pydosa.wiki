@@ -42,19 +42,11 @@ class Driver(ScopeDriver):
         self.scope.close()
 ```
 
-The Driver in implemented as a sub-class of the abstract base class ScopeDriver and should be called 'Driver'.
-
-SCPI commands are sent using the vxi-11 'write' method. Queries are sent using the 'ask' method and always return a string, so you may need to convert the result to an 'int' or 'float' as shown below (using Siglent commands):
-
-```
-    self.scope.write('TDIV 1E-3') # Set time per divison to 1ms
-    vdiv = float(self.scope.ask('C1:VDIV?')) # Ask volts/div for chan. 1 
-```
-See your oscilloscope's programming manual to find the relevant SCPI commands for your instrument.
+The Driver in implemented as a sub-class of the abstract base class ScopeDriver and must be called 'Driver'.
 
 The driver starts by setting the value of some properties to give Pydosa information about the driver (see the section Instrument Parameters below for details). These properties are defined in the abstract base class.
 
-The *open* method is passed a VXI-11 connection to the instrument. This is saved in the instance variable 'self.scope'.
+The *open* method is passed a VXI-11 connection to the instrument, which is saved in the instance variable 'self.scope'.
 
 The *prepare* method is called once to initialise the instrument to a suitable state. For example, it may send SCPI commands to turn on channel 1 and turn off the other channels.
 
@@ -63,17 +55,6 @@ The *fetch_data* method fetches a sequence of samples with a specified number of
 The *close* method is called to close the driver. As a minimum, this method should close the VXI-11 connection.
 
 For a complete working example, see the module *pydosa.plugins.siglent_sds1000xe* in the Pydosa source distribution.
-
-## Plugins
-
-Pydosa has a configuration file called ".pydosa.cfg" which resides in the user's home directory. The [DEVICE] section of this file defines a variable 'plugins' which is set to a comma-separated list of the installed instrument drivers. By default, it contains:
-```
-[DEVICE]
-plugins = pydosa.plugins.siglent_sds1000xe 
-```
-New instrument drivers can be implemented as modules in a python package and installed in the user's Python environment. The module can then be added to the plugins variable in the configuration file.
-
-This is a very simple plugin mechanism but sufficient for the moment.
 
 ## Instrument Parameters
 
@@ -103,6 +84,52 @@ By default, the first menu item in the list is selected when the driver is loade
     initial_sample_size = '1Mi'
     initial_sample_rate = '1G'
 
+## SCPI and VXI-11
+
+**SCPI** commands may be *set* operations that perform an action on the instrument, such as setting the oscilloscope's time per division:
+
+`TDIV 1E-3`
+
+Alternatively, they can be *queries*, ending with a '?', that return a value:
+
+`TDIV?`
+
+Most queries return an ASCII representation of the quantity. However, some queries may return binary data, such as waveform samples.
+
+**VXI-11** is a protocol that allows SCPI commands to be sent over a network using TCP/IP. 
+
+The VXI-11 *write* method is used to send a SCPI *set* command. For example:
+
+`self.scope.write('TDIV 1E-3')`
+
+The *ask* method is used to send a query that expects an ASCII response:
+
+`tdiv = float(self.scope.ask('TDIV?'))`
+
+As shown here, it may be necessary to convert the ASCII reponse to the correct data type.
+
+The *ask* method expects an ASCII response, so it can't be used for get binary data such as raw byte waveform data. Instead, we need to do a *write* followed by a *read_raw*:
+
+```
+self.scope.write('C1:WF? DAT2')
+data = self.scope.read_raw()
+```
+
+Note that in this case, we are sending a query (with a '?') using a 'write' command.
+
+The above examples are based on the Siglent SDS1000X-E oscilloscope. See your oscilloscope's programming manual to find the relevant SCPI commands for your instrument.
+
+## Plugins
+
+Pydosa has a configuration file called ".pydosa.cfg" which resides in the user's home directory. The [DEVICE] section of this file defines a variable 'plugins' which is set to a comma-separated list of the installed instrument drivers. By default, it contains:
+```
+[DEVICE]
+plugins = pydosa.plugins.siglent_sds1000xe 
+```
+New instrument drivers can be implemented as modules in a python package and installed in the user's Python environment. The module can then be added to the plugins variable in the configuration file.
+
+This is a very simple plugin mechanism but sufficient for the moment.
+
 ## Tips and Hints
 
 - Read your instrument's SCPI programming manual carefully.  Try to answer the following questions:
@@ -124,6 +151,9 @@ By default, the first menu item in the list is selected when the driver is loade
 - The oscilloscope's programming manual may show some examples of how to read sample data from the instrument.
 
 - It may help to use a SCPI client program to send commands manually to check their effect on the oscilloscope. The pydosa.tools package contains a simple SCPI client called 'scpi_main'.
+
+- The driver returns the sample data as a 'numpy' array. Numpy arrays support very efficient vectorized operations. These should be used for scaling the results to volts, for example. A explicit 'for-loop' would be much too slow with a large array.
+
 
 ## Testing a New Driver
 
