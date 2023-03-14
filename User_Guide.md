@@ -8,9 +8,9 @@ Pydosa is a spectrum analyzer application for use with Siglent SDS1000X-E and SD
 
 The oscilloscope driver is written as a plugin, so that support may be added for other VXI-11 compliant instruments. For details, see the accompanying note on [Writing a Pydosa Oscilloscope Driver](https://github.com/jbrumf/pydosa/wiki/Writing_Driver).
 
-Modern digital oscilloscopes typically have an FFT function that allows display of the signal spectrum. On low cost instruments it is often difficult to adjust the settings to obtain the desired spectrum plot. They may also limit the number of samples that can be used for the FFT, resulting in a poor resolution bandwidth.
+Modern digital oscilloscopes typically have an FFT function that allows display of the signal spectrum. On low cost instruments it is often difficult to adjust the settings to obtain the desired spectrum plot.
 
-Pydosa runs on a computer and connects to the oscilloscope via a LAN network. This allows a better user interface for easier control and display on a larger screen. It is possible to increase the number of samples, resulting in an improved resolution bandwidth.
+Pydosa runs on a computer and connects to the oscilloscope via a LAN network. This allows a better user interface for easier control and display on a larger screen.
 
 A limitation is that low-cost digital oscilloscopes typically use an 8-bit analog-to-digital converter. The resulting quantization noise may result in spurious peaks in the spectrum. 
 

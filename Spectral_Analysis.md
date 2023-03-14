@@ -146,11 +146,9 @@ The maximum span is equal to the Nyquist frequency, which is half the sampling r
 
     SPAN_BINS = SPAN / RBW = N * SPAN / f_s
     
-If the span is large, there may be many more frequency bins than screen pixels across the spectrum display. Consequently, the frequency bins have to be re-binned to match the number of pixels.
+If the span is large, there may be many more frequency bins than screen pixels across the spectrum display. Pydosa currently rebins the FFT bins by taking the largest value from those to be combined. This results in a higher noise level than would be obtained by averaging, but averaging would attenuate peaks. This is a temporary solution.
 
-Pydosa currently does the re-binning by taking the largest value from those to be combined. This results in a higher noise level than would be obtained by averaging, but averaging would attenuate peaks. The SNR is improved if the span is reduced until the RBW is larger than a pixel. This is desirable anyway to benefit from a small RBW.
-
-**The span is adjusted to zoom-in on a frequency range of interest. It may be necessary to reduce the RBW to allow spectral features to be resolved at that level of detail. This may also help to reduce the noise level.**
+**The span is adjusted to zoom-in on a frequency range of interest. It may be necessary to reduce the RBW to allow spectral features to be resolved at that level of detail.**
 
 ## Conclusions
 
