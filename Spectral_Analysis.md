@@ -124,6 +124,14 @@ The theoretical signal-to-quantisation-noise ratio for a sine wave is approximat
 
 **Quantisation noise may add periodic structures and spikes to the spectrum, which may be misleading. It can be minimised by ensuring that the input signal utilises most of the input range of the ADC. In practice, this means that the signal should occupy most of the height of oscilloscope screen, although it must not clip.**
 
+### Averaging
+
+The noise variance can be reduced by averaging the power spectrum over a number of consecutive acquisitions. This is a form of incoherent averaging which is also known as RMS averaging.
+
+It doesn't reduce the mean noise power, but by reducing the variance it can make small signals more visible when their level is close to the noise floor.
+
+This form of averaging does not reduce quantisation noise because it is correlated with the signal. However, random noise present in the signal may help to decorrelate the quantization noise so that it can be averaged.
+
 ## Resolution Bandwidth
 
 Traditional analogue spectrum analysers use the term *Resolution Bandwidth* for the bandwidth of the bandpass filter that is swept across the frequency range. It determines the ability of the instrument to resolve signals whose frequencies are very close together.

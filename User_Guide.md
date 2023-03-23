@@ -24,18 +24,12 @@ To get the best out of Pydosa, it is important to understand the basics of FFT S
 
 Start by downloading Pydosa from [https://github.com/jbrumf/pydosa](https://github.com/jbrumf/pydosa)
 
-The Python packages needed by Pydosa can be installed in a Conda environment as follows:
-
-    cd pydosa
-    conda env create -f environment.yml
-    conda activate pydosa
-
-Alternatively, Pydosa may be installed using setuptools (with python>=3.10):
+Pydosa may be installed using setuptools (with python>=3.10) as follows:
 
     cd pydosa
     python setup.py install
 
-At a future date, Pydosa might be made available as a PyPI and/or Conda package.
+It is recommended to install it with a virtual environment, such as Conda, Pipenv or VirtualEnv.
 
 ### Configuring the Oscilloscope
 
@@ -59,53 +53,35 @@ If the instrument is not detected, check that the computer and oscilloscope are 
 
 ## User Interface
 
-### Vertical Controls
+### Analysis Controls
 
-The following group of controls is mostly concerned with the vertical axis of the display:
+The user interface controls above the spectrum plot are concerned with data acquisition and analysis:
 
-![Vertical](assets/Vertical.png)
+![Analysis_controls](assets/Analysis_controls.png)
 
 #### Mode
 
 The **Mode** may be set to Normal, Average, Maximum or Minimum.
 
-- The Normal mode simply displays the spectrum of each signal acquisition in turn.
+- The **Normal** mode simply displays the spectrum of each signal acquisition in turn.
 
-- The Average mode takes the running mean of the last 20 signal acquisitions. This is useful for reducing random noise whilst leaving repetitive signals unaffected. The average is computed as the mean of the signal power. 
+- The **Average** mode uses an exponential averager on the signal power over successive signal acquisitions. This is effective on random noise whilst leaving repetitive signals unaffected. It doesn't change the mean noise power but it greatly reduces the variation about the mean making weak signals visible.
 
-- In a similar way, the Maximum and Minimum modes display the maximum or minimum values over the last 20 acquisitions.
+- The **Maximum** and **Minimum** modes display the maximum or minimum values over successive acquisitions.
 
 #### Window
 
 The **Window** control selects a window function to reduce the effects of spectral leakage. The available modes are: Rectangle, Hanning, Flat-Top and Blackman. The default is Hanning.
 
-- Hanning is a good general purpose mode. It is recommended for normal use.
+- **Hanning** is a good general purpose mode. It is recommended for normal use.
 
-- Rectangle: Uniform weighting equivalent to no windowing. This may result in severe spectral leakage but can be useful for broadband noise measurements.
+- **Rectangle**: Uniform weighting equivalent to no windowing. This may result in severe spectral leakage but can be useful for broadband noise measurements.
 
-- Flat-Top has good amplitude accuracy for sinusoidal signals but poor spectral resolution.
+- **Flat-Top** has good amplitude accuracy for sinusoidal signals but poor spectral resolution.
 
-- Blackman has a wider main lobe but smaller sidelobes than Hanning.
+- **Blackman** has a wider main lobe but smaller sidelobes than Hanning.
 
 Note that the Hanning window is also known as the Hann window. It should not be confused with the Hamming window,
-
-#### Units
-
-The **Units** control allows the measurement units to be set to dBm, dBV or dBc. These are, respectively, the signal power in decibels relative to 1mW (in 50 ohms), 1 volt RMS or the largest peak in the spectrum (e.g. carrier).
-
-#### dB/div
-
-The **dB/div** control allows the vertical scale to be set to a specific number of dB per vertical division. The options available are 1, 3, 5, 10, 15 and 20. The default is 10dB/div. The 3dB mode is useful because -3dB corresponds to half power.
-
-#### Ref
-
-The **Ref** control allows the reference level to be set. This is the maximum value shown at the top of the spectrum display. It may be adjusted between +30dB and -90dB. Its effect is to shift the spectrum display up and down.
-
-### Sampling Controls
-
-The following group of controls is concerned with sampling the waveform:
-
-![Sampling](assets/Sampling.png)
 
 #### Samples
 
@@ -131,15 +107,34 @@ The recommended procedure is to set the span to the frequency range of interest,
 
 The **Pause** button allows the signal acquisition to be paused and then continued.
 
-### Frequency Span Controls
+### Display Controls
 
-The following group of controls is concerned with setting the frequency range displayed:
+The controls below the spectrum plot adjust how the spectrum is displayed. The group on the left is for the horizontal (frequency) axis:
 
-![Span](assets/Span.png)
+![Frequency_controls](assets/Frequency_controls.png)
+
+The group on the right is for the vertical (decibel) axis:
+
+![Scale_controls](assets/Scale_controls.png)
+
+#### Frequency
 
 - **Min/Max** mode is used to specify minimum and the maximum frequencies.
 
 - **Centre/Span** mode is used to specify a centre frequency and span (width).
+
+#### Units
+
+The **Units** control allows the measurement units to be set to dBm, dBV or dBc. These are, respectively, the signal power in decibels relative to 1mW (in 50 ohms), 1 volt RMS or the largest peak in the spectrum (e.g. carrier).
+
+#### dB/div
+
+The **dB/div** control allows the vertical scale to be set to a specific number of dB per vertical division. The options available are 1, 3, 5, 10, 15 and 20. The default is 10dB/div. The 3dB mode is useful because -3dB corresponds to half power.
+
+#### Ref
+
+The **Ref** control allows the reference level to be set. This is the maximum value shown at the top of the spectrum display. It may be adjusted between +30dB and -90dB. Its effect is to shift the spectrum display up and down.
+
 
 ### Menus
 
