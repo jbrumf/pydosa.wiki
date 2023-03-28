@@ -50,7 +50,7 @@ The *open* method is passed a VXI-11 connection to the instrument, which is save
 
 The *prepare* method is called once to initialise the instrument to a suitable state. For example, it may send SCPI commands to turn on channel 1 and turn off the other channels.
 
-The *fetch_data* method fetches a sequence of samples with a specified number of samples and sample rate. The method returns a tuple of a numpy float array of voltages and the sample rate.
+The *fetch_data* method fetches a sequence of samples with a specified number of samples and sample rate. The method returns a tuple consisting of a numpy float array of voltages and the sample rate.
 
 The *close* method is called to close the driver. As a minimum, this method should close the VXI-11 connection.
 
@@ -132,32 +132,92 @@ This is a very simple plugin mechanism but sufficient for the moment.
 
 ## Tips and Hints
 
-- Read your instrument's SCPI programming manual carefully.  Try to answer the following questions:
+- Read your instrument's SCPI programming manual carefully. You should be ready to write the driver when you can answer the following questions:
 
    - What sequence of SCPI commands is needed to request a specified number of samples at a specified sample rate?
 
    - What state does the oscilloscope have to be in to perform these operations? The driver's 'prepare' method needs to configure the oscilloscope accordingly.
-   
-   - How can the driver determine when the scope has finished acquiring the waveform and is ready for the samples to be downloaded?
+
+   - What error conditions could occur and do you need to handle them?
+      
+   - Does the command that reads the sample data from the scope wait (i.e. block) until the data is ready? If not, how do you poll the scope to find out when the data is ready?
 
    - How do you set the oscilloscope's sample rate? This is typically done indirectly using the timebase time-per-division in combination with the memory depth.
 
-   - What is the format of the raw data blocks returned by the instrument? This is normally an IEEE 488.2 definite length block. This has a header, starting with a '#' character, and ending with a footer such as a newline character. Some vendors may add an additional preamble.    
+   - What is the format of the raw data blocks returned by the instrument? This is normally an IEEE 488.2 definite length block (see below).  
 
-   - How are the raw sample bytes encoded? There are several possibilities such as signed, unsigned and some variations. Check what hex value corresponds to zero. For example, it might be \x00, \x7F or \x80. How do you convert them into voltages? 
+   - How are the raw sample values encoded? There are several possibilities such as signed (int8) and unsigned (uint8). How do you convert them into voltages? 
 
-   - Does the scope let you retrieve a large number of samples in one read operation or do you have to read them in chunks and then put the chunks back together?
+   - Does the scope let you retrieve all the samples in one read operation or do you have to read it in chunks and then put the chunks back together?
+
+- It may help to use a SCPI client program to send commands interactively, so that you can gain experience and try out sequences of commands. A simple SCPI client is included in 'pydosa.tools' package (see below).
 
 - The oscilloscope's programming manual may show some examples of how to read sample data from the instrument.
 
-- It may help to use a SCPI client program to send commands manually to check their effect on the oscilloscope. The pydosa.tools package contains a simple SCPI client called 'scpi_main'.
+- The driver must return the sample data as a 'numpy' array. Numpy arrays support very efficient vectorized operations. The raw bytes returned by the VXI-11 ask_raw() command should be converted to a numpy byte array. The data can then easily be scaled to voltages before being returned.
 
-- The driver returns the sample data as a 'numpy' array. Numpy arrays support very efficient vectorized operations. These should be used for scaling the results to volts, for example. A explicit 'for-loop' would be much too slow with a large array.
+- Oscilloscopes typically share ADCs between channels, so the maximum sample rate and sample memory may be reduced when more than one channel is enabled. Consequently, the 'prepare' method should ensure only one channel is active.
 
+## IEEE Definite-Length Blocks
 
-## Testing a New Driver
+When sample data is requested in byte format, it is usually returned as an IEEE Definite-Length Block. This has a header which gives the length of the block, followed by the data bytes and a final newline character. For example:
+```
+  #9000000008\x00\x01\x02\x03\x04\05\x06\x07\n'
+```
+The character following the '#' gives the number of digits in the length that follows. So, in this example, the length is given by the 9 digits '000000008', meaning that 8 data bytes follow. The '\n' footer is not counted in the length.
 
-- Rather than try to debug a driver by running it in Pydosa, it is much easier to test it stand-alone using a simple debug harness. The pydosa.tools package contains an example called debug_driver.py.
+Some instruments may add an additional header and footer bytes. For example, the SDS1000X-E returns sample bytes in the following format:
+```
+  DAT2,#9000000008\x00\x01\x02\x03\x04\05\x06\x07\n\n'
+```
+The purpose of the header is so that you know how many bytes to read. However, VXI-11 takes care of that for you. If the oscilloscope manual states that the header and footer are always a fixed length, you can simple trim off the header and footer. For the SDS1000X-E example:
+```
+data = self.scope.read_raw()[16:-2]
+```
+Otherwise, you will need to decode the header so you know how much to trim off. For example:
+```
+raw = self.scope.read_raw()
+hsize = int(chr(raw[1]))  # Header size
+size = int(raw[2:hsize+2].decode('utf-8')) # Number of data bytes
+data = raw[hsize+2:hsize+size+2]
+```
+
+## SCPI Client
+
+The pydosa.tools package contains a simple SCPI client called 'scpi_main'. This is useful for gaining experience with SCPI commands and for confirming your understanding when things are not clear from the manual.
+
+The SCPI client is run from the command line, including the IP address of the oscilloscope:
+```
+python -m pydosa.tools.scpi_client -s 192.168.1.5
+```
+Commands are typed after the 'scpi>' prompt and responses to queries appear on the following line. This is illustrated by the following example:
+```
+scpi> *IDN?
+Siglent Technologies,SDS1204X-E,SDSMM000000000,7.3.6.1.37R9
+scpi> CHDR OFF
+scpi> TDIV?
+1.00E-03
+```
+The keyboard up and down arrow keys allow you to re-execute a previous command without needing to type it again. The command history is saved between sessions. To exit the SCPI client, type 'EXIT'.
+
+When a query returns raw sample bytes, only the first and last few bytes are displayed, since binary data may be very long.
+
+```
+scpi> CHDR OFF
+scpi> WFSU NS,1024
+scpi C1:WF? DAT2
+b'DAT2,#9000001024\x00\x00\x00\x00 ... \x00\n\n'
+```
+In this example:
+- CHDR OFF turns off headers in query responses
+- WFSU NS,1024 configures retrieval for 1024 samples
+- C1:WF? DAT2 requests data from channel 1
+
+This example is specific to the Siglent oscilloscope but should give you an idea of what you can do with the SCPI client.
+
+## Debugging and Testing a New Driver
+
+- Rather than try to debug a driver by running it in Pydosa, it is much easier to test it stand-alone using a simple debug harness. The pydosa.tools package contains an example called debug_driver.py. Make a copy of it which you can edit.
 
 The key parts of this module are:
 ```
