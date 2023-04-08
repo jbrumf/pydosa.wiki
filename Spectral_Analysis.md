@@ -63,6 +63,7 @@ An ideal sine wave goes on forever and has a spectrum which is a single peak at 
 This signal has a different spectrum to the original sine wave. The resulting spectrum is the spectrum of the window function shifted to the frequency of the sine wave as shown here. Because the rectangular window has sharp transitions, its spectrum contains energy over a wide frequency range. 
 
 ![Sinc](assets/Sinc.png)
+
 This effect is known as *Spectral Leakage*. The messy side-lobes make it difficult to see other features in the spectrum. The spectrum is normally displayed using a log (dB) vertical axis, so even small sidelobes are a problem.
 
 The solution is to use a window that tapers off gradually towards the ends, such as the *Hanning* window shown below in orange. The sine wave now builds up and decays very slowly.

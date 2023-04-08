@@ -48,7 +48,7 @@ class Driver(ScopeDriver):
         self.scope.close()
 ```
 
-The Driver in implemented as a sub-class of the abstract base class ScopeDriver and must be called 'Driver'.
+The Driver is implemented as a sub-class of the abstract base class ScopeDriver and must be called 'Driver'.
 
 The driver starts by setting some properties that specify which instruments it supports as well as the sample rates and sample sizes it supports. This information allows Pydosa to find the plug-in driver for an instrument and to configure menus with instrument-specific values.
 
@@ -56,9 +56,23 @@ The *open* method is passed a VXI-11 connection to the instrument, which is save
 
 The *prepare* method is called once to initialise the instrument to a known state that is suitable for the sample acquisition. For example, the method may send SCPI commands to set the memory depth and enable only channel 1.
 
-The *fetch_data* method fetches a sequence of samples with a specified number of samples and sample rate. The method returns a tuple consisting of a numpy float array of voltages and the sample rate.
+The *fetch_data* method is called repeatedly to fetch sequences of samples with a specified length and sample rate. The method returns a tuple consisting of a numpy float array of voltages and the sample rate.
 
 The *close* method is called to close the driver. As a minimum, this method should close the VXI-11 connection.
+
+Most of the functionaity of the driver is in the *fetch_data* method. The following pseudo-code summarizes the main steps performed by this method:
+
+```
+- Set the scope's sample rate to requested value
+- Trigger a single-shot acquisition
+- Wait for the acquisition to finish
+- Read the sample bytes from the scope
+- Trim off any header and footer from the data
+- Convert the bytes object into a numpy byte array
+- Ask the scope for voltage scaling factor and offset
+- Scale the byte values to voltages
+- Return the numpy voltage array and sample rate
+```
 
 For a complete working example, see the module *pydosa.plugins.siglent_sds1000xe* in the Pydosa source distribution.
 
@@ -81,7 +95,7 @@ The second group specifies the values used to populate the "Samples" and "Sa/s" 
     sample_rates = ['1G', '500M', '250M', '100M', '50M', '20M']
     sample_sizes = ['1Mi', '2Mi', '4Mi', '8Mi', '12Mi', '14M']
 
-The 'sample_sizes' are the options presented to the user for the number of samples. In this example, powers-of-two are used (with 'Mi' suffix) except for '14M' which is the maximum memory depth. Powers-of-two are commonly used for FFTs because the basic FFT algorithm only works with these. However, the numpy FFT used in Pydosa works well with sizes that have small prime factors.
+The 'sample_sizes' are the options presented to the user for the number of samples. In this example, powers-of-two are used (with 'Mi' suffix) except for '14M' which is the maximum memory depth. Powers-of-two are commonly used for FFTs because the basic FFT algorithm only works with these. However, the numpy FFT used in Pydosa works well with sizes that have other small prime factors.
 
 The number of samples requested must not be larger than the memory depth. The driver could adjust the memory depth to the smallest value consistent with the number of samples. However, the overhead in keeping the memory depth at maximum is likely to be small because the acquisition time is typically much less than the download time. In any case, the acquisition takes place in parallel with the analysis and display of the previous set of samples.
 
@@ -100,11 +114,11 @@ By default, the first menu item in the list is selected when the driver is loade
 
 `TDIV?`
 
-Most queries return an ASCII representation of the quantity. However, some queries may return binary data, such as waveform samples.
+Most queries return an ASCII representation of the quantity. However, some queries may return binary data, such as raw waveform bytes.
 
 **VXI-11** is a protocol for controlling instruments over a network using TCP/IP. It is used to send SCPI commands and receive the responses to queries.
 
-The VXI-11 *write* method is used to send a SCPI *set* command. For example:
+The VXI-11 *write* method is used to send SCPI *set* commands. For example:
 
 `self.scope.write('TDIV 1E-3')`
 
@@ -117,8 +131,8 @@ As shown here, it may be necessary to convert the ASCII reponse to the correct d
 The *ask* method is just a short-hand for a *write* followed by a *read*. It expects an ASCII response, so it can't be used to get binary data such as raw waveform bytes. Instead, we need to send the query using a *write* and then read the result using a *read_raw*. The *read_raw* returns a Python 'bytes' object. This is illustrated by the following example for the Siglent oscilloscope:
 
 ```
-self.scope.write('C1:WF? DAT2')
-data = self.scope.read_raw()
+self.scope.write('C1:WF? DAT2')  # Send query requesting data
+data = self.scope.read_raw()     # Read the raw sample bytes
 ```
 
 ## IEEE Definite-Length Blocks
@@ -166,18 +180,18 @@ When run from the command line, the keyboard up and down arrow keys allow you to
 When a query returns raw sample bytes, only the first and last few bytes are displayed, separated by an ellipsis, since binary data may be very long. For example:
 
 ```
-#9000001024\x00\x00\x00\x00 ... \x00\n'
+#9001048576\x00\x00\x00\x00 ... \x00\n'
 ```
 
 ## Tips and Hints
 
-Read your instrument's SCPI programming manual carefully, paying attention to the acquisition of sample data from the instrument. The oscilloscope's programming manual will probably show some examples of how to do this.
+Read your instrument's SCPI programming manual carefully, paying attention to the acquisition of sample data from the instrument. The manual will probably show some examples of how to do this.
 
 Familiarize yourself with using SCPI to control your instrument with the help of the SCPI client program described above.
 
-You should be ready to write the driver when you can answer the following questions:
+You should be ready to write the driver once you can answer the following questions:
 
-- What sequence of SCPI commands is needed to request a specified number of samples at a specified sample rate?
+- What sequence of SCPI commands is needed to request a given number of samples at a given sample rate?
 
 - What state does the oscilloscope have to be in to perform these operations? The driver's 'prepare' method needs to configure the oscilloscope accordingly.
 
@@ -187,25 +201,27 @@ You should be ready to write the driver when you can answer the following questi
 
 - How do you set the oscilloscope's sample rate? This is typically done indirectly using the timebase time-per-division in combination with the memory depth.
 
-- What is the format of the raw data blocks returned by the instrument? It is usually an IEEE 488.2 definite length block (see above).  
+- What is the format of the raw data blocks returned by the instrument? It is typically an IEEE 488.2 definite length block (see above).  
 
-- How are the raw sample values encoded? The possibilities included signed (int8) and unsigned (uint8) bytes. How do you convert them into voltages? 
+- How are the raw sample values encoded, for example as signed (int8) or unsigned (uint8) bytes. How do you convert them into voltages? 
 
 - Does the scope let you retrieve all the samples in one read operation or do you have to read them in chunks and then put the chunks back together?
 
-The following are a few things to consider:
+The following are a few things additional to be aware of:
 
 - Oscilloscopes typically share ADCs between channels. Consequently, the maximum sample rate and sample memory may be reduced when more than one channel is enabled. The 'prepare' method should ensure only one channel is active.
 
-- The oscilloscope will typically only support a few fixed sample rates. The 'sample_rates' property in the driver ensures that Pydosa will only ask for supported values.
+- The oscilloscope may only support a few fixed sample rates. The 'sample_rates' property in the driver ensures that Pydosa will only ask for supported values.
 
-- The sample rate is probably set indirectly using the time-per-division and will depend on the memory depth. A function could be used to compute the time-per-division for a given sample rate and memory depth. The example Siglent driver simply sets a fixed memory depth of 14M samples and then uses the dictionary SRATE_TO_TDIV to map allowed sample rates on to time-per-division. This relies on the 'prepare' method ensuing that only one channel is active.
+- VXI-11 commands can raise a Vxi11Exception, which you could choose to handle. However, instruments may simply ignore invalid commands rather than raising an exception.
+
+- The sample rate is probably determined indirectly from the time-per-division and memory depth. A function could be written to compute the time-per-division for a given sample rate and memory depth. The example Siglent driver simply sets a fixed memory depth of 14M samples and then uses the dictionary SRATE_TO_TDIV to map allowed sample rates on to time-per-division. This relies on the 'prepare' method ensuing that only one channel is active.
 
 - The driver must return the sample data as a 'numpy' array. Numpy arrays support very efficient vectorized operations. The raw bytes returned by the VXI-11 ask_raw() command should be converted to a numpy byte array. The data can then easily be scaled to voltages before being returned.
 
 ## Debugging and Testing a New Driver
 
-- Rather than trying to debug a driver by running it in Pydosa, it is much easier to test it stand-alone using a simple debug harness. The pydosa.tools package contains an example called debug_driver.py. Make a copy of it which you can edit.
+Rather than trying to debug a driver by running it in Pydosa, it is much easier to test it stand-alone using a simple debug harness. The pydosa.tools package contains an example called debug_driver.py. Make a copy of it which you can edit.
 
 The key parts of this module are:
 ```
@@ -228,7 +244,7 @@ The key parts of this module are:
  driver.close()
 ```
 
-The logging wrapper monitors the VXI-11 connection and prints the SCPI commands and responses. This helps in debugging any problems.
+The logging wrapper monitors the VXI-11 connection and prints the SCPI commands and responses. This helps when debugging any problems.
 
 Start with a small value for NSAMPLES, such as 100. Then try various values up to the scope's memory depth. Repeat for other sample rates.
 
@@ -236,7 +252,7 @@ When the 'fetch_data' method is working and returning voltages successfully, you
 
 Then apply +1V to the scope input on a suitable range, fetch some samples and check they are +1 volts. Repeat for -1 volts. Then try with the scope's vertical gain and position set to various values. The values returned should not depend on the vertical gain and position if the signal remains on the scope screen.
 
-When the driver is working successfully in the debug harness, it is time to try it out in Pydosa, by configuring it as a plugin.
+When the driver is working successfully in the debug harness, it is time to try it out in Pydosa, by configuring it as a plugin as described below. If you have a signal generator, feed a 10 MHz 0 dBm sine wave into the oscilloscope and check that Pydosa displays a peak of the correct amplitude at the correct frequency.
 
 ## Plugins
 
