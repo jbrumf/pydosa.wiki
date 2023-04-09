@@ -52,13 +52,17 @@ The Driver is implemented as a sub-class of the abstract base class ScopeDriver 
 
 The driver starts by setting some properties that specify which instruments it supports as well as the sample rates and sample sizes it supports. This information allows Pydosa to find the plug-in driver for an instrument and to configure menus with instrument-specific values.
 
-The *open* method is passed a VXI-11 connection to the instrument, which is saved in the instance variable 'self.scope'.
+The methods perform the following functions:
 
-The *prepare* method is called once to initialise the instrument to a known state that is suitable for the sample acquisition. For example, the method may send SCPI commands to set the memory depth and enable only channel 1.
+- **\_\_init\_\_** initializes the driver object by creating the instance variable 'scope'.
 
-The *fetch_data* method is called repeatedly to fetch sequences of samples with a specified length and sample rate. The method returns a tuple consisting of a numpy float array of voltages and the sample rate.
+- **open** is passed a VXI-11 connection to the instrument, which is saved in the instance variable 'scope'.
 
-The *close* method is called to close the driver. As a minimum, this method should close the VXI-11 connection.
+- **prepare** is called once to initialise the instrument to a known state that is suitable for the sample acquisition. For example, the method may send SCPI commands to set the memory depth and enable only channel 1.
+
+- **fetch_data** is called repeatedly to fetch sequences of samples, given a length and sample rate. The method returns a tuple consisting of a numpy float array of voltages and the sample rate.
+
+- **close** is called to close the driver. As a minimum, this method should close the VXI-11 connection.
 
 Most of the functionaity of the driver is in the *fetch_data* method. The following pseudo-code summarizes the main steps performed by this method:
 
@@ -156,7 +160,7 @@ Otherwise, you will need to decode the header so you know how much to trim off. 
 raw = self.scope.read_raw()
 hsize = int(chr(raw[1]))  # Header size
 size = int(raw[2:hsize+2].decode('utf-8')) # Number of data bytes
-data = raw[hsize+2:hsize+size+2]
+data = raw[hsize+2:hsize+size+2]  # Remove header and footer
 ```
 
 ## SCPI Client
@@ -177,10 +181,10 @@ scpi> TDIV?
 ```
 When run from the command line, the keyboard up and down arrow keys allow you to re-execute a previous command without needing to type it again. The command history is saved between sessions. To exit the SCPI client, type 'EXIT'.
 
-When a query returns raw sample bytes, only the first and last few bytes are displayed, separated by an ellipsis, since binary data may be very long. For example:
+When a query returns raw sample bytes, only the first and last few bytes are displayed, separated by an ellipsis, since the data may be very long. For example:
 
 ```
-#9001048576\x00\x00\x00\x00 ... \x00\n'
+#9001048576\x00\x01\x02\x03\x04 ... \x0FE\xFF\n
 ```
 
 ## Tips and Hints
@@ -209,13 +213,13 @@ You should be ready to write the driver once you can answer the following questi
 
 The following are a few things additional to be aware of:
 
-- Oscilloscopes typically share ADCs between channels. Consequently, the maximum sample rate and sample memory may be reduced when more than one channel is enabled. The 'prepare' method should ensure only one channel is active.
+- Oscilloscopes typically share ADCs between channels. Consequently, the maximum sample rate and sample memory may be reduced when more than one channel is enabled. The 'prepare' method should ensure that only one channel is active.
 
 - The oscilloscope may only support a few fixed sample rates. The 'sample_rates' property in the driver ensures that Pydosa will only ask for supported values.
 
 - VXI-11 commands can raise a Vxi11Exception, which you could choose to handle. However, instruments may simply ignore invalid commands rather than raising an exception.
 
-- The sample rate is probably determined indirectly from the time-per-division and memory depth. A function could be written to compute the time-per-division for a given sample rate and memory depth. The example Siglent driver simply sets a fixed memory depth of 14M samples and then uses the dictionary SRATE_TO_TDIV to map allowed sample rates on to time-per-division. This relies on the 'prepare' method ensuing that only one channel is active.
+- The sample rate is probably determined indirectly from the time-per-division and memory depth. A function could be written to compute the time-per-division for a given sample rate and memory depth. The example Siglent driver simply sets a fixed memory depth of 14M samples and then uses the dictionary SRATE_TO_TDIV to map allowed sample rates on to time-per-division. This relies on the 'prepare' method ensuring that only one channel is active.
 
 - The driver must return the sample data as a 'numpy' array. Numpy arrays support very efficient vectorized operations. The raw bytes returned by the VXI-11 ask_raw() command should be converted to a numpy byte array. The data can then easily be scaled to voltages before being returned.
 
