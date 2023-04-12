@@ -20,7 +20,7 @@ class Driver(ScopeDriver):
     # Instruments supported by this driver
     make = 'Siglent'
     models = ['SDS1104X-E', 'SDS1204X-E', 'SDS1104X-U']
-    min_firmware = '7.3.6.1.37R9'
+    min_firmware = '7.3.6.1.37R10'
     
     # Items for instrument-specific menus
     sample_rates = ['1G', '500M', '250M', '100M', '50M', '20M']
@@ -90,9 +90,9 @@ The following example is from the Siglent SDS1000X-E driver:
 
     make = 'Siglent'
     models = ['SDS1104X-E', 'SDS1204X-E', 'SDS1104X-U']
-    min_firmware = '7.3.6.1.37R9'
+    min_firmware = '7.3.6.1.37R10'
 
-The firmware version is checked using lexicographical ordering of each of the dot-separated version fields, working from left to right. The 'make' must be a unique prefix string of the manufacturer returned by "*IDN?".
+The 'make' must be a unique prefix string of the manufacturer returned by "*IDN?". The firmware version is checked by comparing each of the dot-separated version fields, working from left to right. The comparison is numeric, so leading zeros are ignored. Field containing non-numeric characters, such as 'R', are further split, so '37R10' is treated as '37.R.10'.
 
 The second group specifies the values used to populate the "Samples" and "Sa/s" menus. This allows the driver to customise these menus to suit the oscilloscope. The following example is from the driver for the Siglent SDS1000X-E:
 
@@ -174,7 +174,7 @@ python -m pydosa.tools.scpi_client -s 192.168.1.5
 Commands are typed after the 'scpi>' prompt and responses to queries appear on the following line. This is illustrated by the following example:
 ```
 scpi> *IDN?
-Siglent Technologies,SDS1204X-E,SDSMM000000000,7.3.6.1.37R9
+Siglent Technologies,SDS1204X-E,SDSMM000000000,7.3.6.1.37R10
 scpi> CHDR OFF
 scpi> TDIV?
 1.00E-03
